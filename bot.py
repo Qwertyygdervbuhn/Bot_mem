@@ -11,6 +11,10 @@ async def main() -> None:
 
     bot = Bot(token=config.bot_token)
     dp = Dispatcher()
+
+    # Прокидываем config в хендлеры (ai_got_prompt получит его автоматически)
+    dp["config"] = config
+
     dp.include_router(setup_routers())
 
     print("Бот 'Битва фраз' запущен...")

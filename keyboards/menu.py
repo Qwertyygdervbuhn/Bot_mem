@@ -2,6 +2,7 @@ from aiogram.types import KeyboardButton, ReplyKeyboardMarkup
 
 BTN_CREATE_MEME = "🎨 Создать мем"
 BTN_RANDOM_ROAST = "🎲 Рандомное ругательство"
+BTN_AI_EDIT = "🤖 ИИ-обработка фото"
 BTN_ABOUT = "📖 О проекте"
 BTN_BACK = "↩️ В главное меню"
 
@@ -13,7 +14,7 @@ BTN_POS_BOTTOM = "⬇️ Снизу"
 def get_main_keyboard() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
         keyboard=[
-            [KeyboardButton(text=BTN_CREATE_MEME)],
+            [KeyboardButton(text=BTN_CREATE_MEME), KeyboardButton(text=BTN_AI_EDIT)],
             [KeyboardButton(text=BTN_RANDOM_ROAST), KeyboardButton(text=BTN_ABOUT)],
         ],
         resize_keyboard=True,

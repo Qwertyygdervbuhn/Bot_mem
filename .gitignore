@@ -1,0 +1,23 @@
+# Секреты и окружение
+.env
+.env.*
+!.env.example
+
+# Виртуальное окружение и кэш Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# PyCharm / IDE
+.idea/
+*.iml
+
+# Логи и временные файлы
+*.log
+*.tmp
