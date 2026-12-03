@@ -1,3 +1,3 @@
-from states.meme import MemeCreationState, MenuState
+from states.meme import MemeCreationState
 
-__all__ = ["MenuState", "MemeCreationState"]
+__all__ = ["MemeCreationState"]

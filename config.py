@@ -4,11 +4,14 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+
 
 @dataclass(frozen=True)
 class Config:
     bot_token: str
     gemini_api_key: str
+    gemini_model: str = DEFAULT_GEMINI_MODEL
 
 
 def load_config() -> Config:
@@ -22,7 +25,10 @@ def load_config() -> Config:
             "Не найден GEMINI_API_KEY в файле .env или переменных окружения"
         )
 
+    gemini_model = (os.getenv("GEMINI_MODEL") or "").strip() or DEFAULT_GEMINI_MODEL
+
     return Config(
         bot_token=token,
         gemini_api_key=gemini_api_key,
+        gemini_model=gemini_model,
     )
