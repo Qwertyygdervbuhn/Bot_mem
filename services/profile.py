@@ -9,7 +9,7 @@ PREMIUM_DAILY_LIMIT = 50
 
 
 def _get_connection() -> sqlite3.Connection:
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=10.0)
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -75,6 +75,28 @@ def get_or_create_profile(user_id: int) -> dict:
     data["daily_limit"] = daily_limit
     data["remaining_today"] = max(0, daily_limit - data["used_today"])
     return data
+
+
+def set_subscription(user_id: int, subscribed: bool = True) -> dict:
+    """Включает или отключает подписку пользователю (1 — активна, 0 — нет)."""
+    get_or_create_profile(user_id)
+    flag = 1 if subscribed else 0
+    with _get_connection() as conn:
+        conn.execute(
+            """
+            UPDATE user_profiles
+            SET is_subscribed = ?
+            WHERE user_id = ?
+            """,
+            (flag, user_id),
+        )
+    return get_or_create_profile(user_id)
+
+
+def toggle_subscription(user_id: int) -> dict:
+    """Переключает статус подписки между активной и неактивной."""
+    current = get_or_create_profile(user_id)
+    return set_subscription(user_id, subscribed=not bool(current["is_subscribed"]))
 
 
 def can_use_generation(user_id: int) -> tuple[bool, dict]:
