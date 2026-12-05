@@ -15,6 +15,7 @@ from keyboards.menu import (
     get_position_keyboard,
 )
 from services import create_meme_image
+from services.profile import can_use_generation, record_action
 from states import MemeCreationState
 
 router = Router()
@@ -28,9 +29,24 @@ POS_TEXT_MAP = {
 
 @router.message(F.text == BTN_CREATE_MEME)
 async def start_create_meme(message: Message, state: FSMContext):
+    await state.clear()
+    if not message.from_user:
+        return
+
+    allowed, profile = can_use_generation(message.from_user.id)
+    if not allowed:
+        await message.answer(
+            f"⏳ На сегодня дневной лимит исчерпан "
+            f"({profile['used_today']}/{profile['daily_limit']}).\n"
+            "Лимит обновится завтра — загляни в «👤 Профиль».",
+            reply_markup=get_main_keyboard(),
+        )
+        return
+
     await state.set_state(MemeCreationState.waiting_for_photo)
     await message.answer(
         "<b>Шаг 1 из 3 — Фотография</b>\n\n"
+        f"Осталось на сегодня: <b>{profile['remaining_today']}</b> из {profile['daily_limit']}\n"
         "Отправь фото, на котором нужно разместить подпись.",
         reply_markup=get_back_keyboard(),
         parse_mode="HTML",
@@ -117,6 +133,22 @@ async def process_caption(message: Message, state: FSMContext):
         )
         return
 
+    if not message.from_user:
+        await state.clear()
+        return
+
+    user_id = message.from_user.id
+    allowed, profile = can_use_generation(user_id)
+    if not allowed:
+        await state.clear()
+        await message.answer(
+            f"⏳ На сегодня дневной лимит исчерпан "
+            f"({profile['used_today']}/{profile['daily_limit']}).\n"
+            "Возвращайся завтра — подробности в «👤 Профиль».",
+            reply_markup=get_main_keyboard(),
+        )
+        return
+
     data = await state.get_data()
     photo_bytes = data.get("photo_bytes")
     position = data.get("text_position", "bottom")
@@ -141,6 +173,7 @@ async def process_caption(message: Message, state: FSMContext):
         reply_markup=get_main_keyboard(),
         parse_mode="HTML",
     )
+    record_action(user_id, action_type="classic_meme", consume_limit=True)
 
 
 @router.message(MemeCreationState.waiting_for_caption)

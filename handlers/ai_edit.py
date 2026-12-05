@@ -9,6 +9,7 @@ from aiogram.types import BufferedInputFile, Message
 from config import Config
 from keyboards.menu import BTN_AI_EDIT, BTN_BACK, get_back_keyboard, get_main_keyboard
 from services.ai_image import edit_photo_with_ai
+from services.profile import can_use_generation, record_action
 from states.ai_states import AiPhotoState
 
 logger = logging.getLogger(__name__)
@@ -17,9 +18,24 @@ router = Router()
 
 @router.message(F.text == BTN_AI_EDIT)
 async def start_ai_edit(message: Message, state: FSMContext) -> None:
+    await state.clear()
+    if not message.from_user:
+        return
+
+    allowed, profile = can_use_generation(message.from_user.id)
+    if not allowed:
+        await message.answer(
+            f"⏳ На сегодня дневной лимит исчерпан "
+            f"({profile['used_today']}/{profile['daily_limit']}).\n"
+            "Лимит обновится завтра — загляни в «👤 Профиль».",
+            reply_markup=get_main_keyboard(),
+        )
+        return
+
     await state.set_state(AiPhotoState.waiting_for_photo)
     await message.answer(
         "<b>🤖 ИИ-обработка фото</b>\n\n"
+        f"Осталось на сегодня: <b>{profile['remaining_today']}</b> из {profile['daily_limit']}\n"
         "Шаг 1 из 2: отправь фотографию, на которую нужно добавить подпись.",
         reply_markup=get_back_keyboard(),
         parse_mode="HTML",
@@ -67,6 +83,22 @@ async def ai_got_prompt(message: Message, state: FSMContext, config: Config) -> 
         await message.answer("Напиши текстовый запрос для обработки фото:")
         return
 
+    if not message.from_user:
+        await state.clear()
+        return
+
+    user_id = message.from_user.id
+    allowed, profile = can_use_generation(user_id)
+    if not allowed:
+        await state.clear()
+        await message.answer(
+            f"⏳ На сегодня дневной лимит исчерпан "
+            f"({profile['used_today']}/{profile['daily_limit']}).\n"
+            "Возвращайся завтра — подробности в «👤 Профиль».",
+            reply_markup=get_main_keyboard(),
+        )
+        return
+
     data = await state.get_data()
     photo_bytes = data.get("photo_bytes")
     if not photo_bytes:
@@ -95,8 +127,8 @@ async def ai_got_prompt(message: Message, state: FSMContext, config: Config) -> 
             reply_markup=get_main_keyboard(),
             parse_mode="HTML",
         )
+        record_action(user_id, action_type="ai_meme", consume_limit=True)
     except ValueError as exc:
-        # Ожидаемые ошибки: нечитаемое фото, не задан ключ. Текст безопасен для пользователя.
         logger.warning("Не удалось обработать фото: %s", exc)
         await state.clear()
         await message.answer(
@@ -104,7 +136,6 @@ async def ai_got_prompt(message: Message, state: FSMContext, config: Config) -> 
             reply_markup=get_main_keyboard(),
         )
     except Exception:
-        # Технические детали только в лог, пользователю общее сообщение.
         logger.exception("Ошибка при ИИ-обработке фото")
         await state.clear()
         await message.answer(
