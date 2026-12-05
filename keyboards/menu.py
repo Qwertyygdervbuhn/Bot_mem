@@ -6,6 +6,7 @@ BTN_AI_EDIT = "🤖 ИИ-обработка фото"
 BTN_PROFILE = "👤 Профиль"
 BTN_ABOUT = "📖 О проекте"
 BTN_BACK = "↩️ В главное меню"
+BTN_BUY_SUB = "💎 Купить подписку"
 
 # Стили оформления
 BTN_STYLE_CLASSIC = "✨ Классика"
@@ -41,6 +42,20 @@ def get_main_keyboard() -> ReplyKeyboardMarkup:
         resize_keyboard=True,
         persistent=True,
         input_field_placeholder="Выбери действие на клавиатуре...",
+    )
+
+
+def get_profile_keyboard(is_subscribed: bool = False) -> ReplyKeyboardMarkup:
+    rows: list[list[KeyboardButton]] = []
+    if not is_subscribed:
+        rows.append([KeyboardButton(text=BTN_BUY_SUB)])
+    rows.append([KeyboardButton(text=BTN_BACK)])
+
+    return ReplyKeyboardMarkup(
+        keyboard=rows,
+        resize_keyboard=True,
+        persistent=True,
+        input_field_placeholder="Выбери действие в профиле...",
     )
 
 
